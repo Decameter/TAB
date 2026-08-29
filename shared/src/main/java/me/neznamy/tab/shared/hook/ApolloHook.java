@@ -97,7 +97,7 @@ public class ApolloHook {
             if (!module.isEnabled()) return;
             List<Component> components = new ArrayList<>(lines.size());
             for (String line : lines) {
-                components.add(AdventureHook.convert(StringToComponentCache.GLOBAL.convert(line)));
+                components.add(AdventureHook.convert(StringToComponentCache.GLOBAL.get(line)));
             }
             Collections.reverse(components); // Apollo renders lines in the reversed order
             Recipients recipients = Recipients.of(Collections.singletonList(apolloViewer.get()));
