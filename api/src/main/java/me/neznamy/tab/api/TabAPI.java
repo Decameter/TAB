@@ -8,6 +8,7 @@ import me.neznamy.tab.api.belowname.BelowNameManager;
 import me.neznamy.tab.api.bossbar.BossBarManager;
 import me.neznamy.tab.api.event.EventBus;
 import me.neznamy.tab.api.placeholder.PlaceholderManager;
+import me.neznamy.tab.api.playerlistobjective.PlayerListObjectiveManager;
 import me.neznamy.tab.api.scoreboard.ScoreboardManager;
 import me.neznamy.tab.api.tablist.SortingManager;
 import me.neznamy.tab.api.tablist.HeaderFooterManager;
@@ -85,18 +86,27 @@ public abstract class TabAPI {
     public abstract @Nullable ScoreboardManager getScoreboardManager();
 
     /**
+     * Returns belowname manager instance. Unlike other features, this one is returned even if
+     * it is disabled in config, which allows enabling it for specific players using the API.
+     *
+     * @return  belowname manager
+     */
+    public abstract @Nullable BelowNameManager getBelowNameManager();
+
+    /**
+     * Returns playerlist objective manager instance. Unlike other features, this one is returned
+     * even if it is disabled in config, which allows enabling it for specific players using the API.
+     *
+     * @return  playerlist objective manager
+     */
+    public abstract @Nullable PlayerListObjectiveManager getPlayerListObjectiveManager();
+
+    /**
      * Returns team manager instance if the feature is enabled. If not, returns {@code null}.
      *
      * @return  team manager
      */
     public abstract @Nullable NameTagManager getNameTagManager();
-
-    /**
-     * Returns BelowName manager instance if the feature is enabled. If not, returns {@code null}.
-     *
-     * @return  BelowName manager
-     */
-    public abstract @Nullable BelowNameManager getBelowNameManager();
 
     /**
      * Returns header/footer manager instance if the feature is enabled. If not, returns {@code null}.

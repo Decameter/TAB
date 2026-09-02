@@ -6,68 +6,115 @@ import me.neznamy.tab.api.TabPlayer;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Interface for manipulating the BelowName objective's displayed value.
+ * Interface for manipulating the belowname objective of individual players.
  * <p>
  * Instance can be obtained using {@link TabAPI#getBelowNameManager()}.
- * This requires the BelowName feature to be enabled in config, otherwise the method will
- * return {@code null}.
+ * Unlike other features, this one is available even if it is disabled in config,
+ * which allows enabling it for specific players using {@link #setEnabled(TabPlayer, Boolean)}.
  */
 @SuppressWarnings("unused") // API class
 public interface BelowNameManager {
 
     /**
-     * Overrides the "fancy value" shown to viewers for the specified player, on both the
-     * classic scoreboard BelowName objective (1.20.3+ clients) and the extra nametag line
-     * shown to viewers using Lunar Client (via the Apollo API). Supports placeholders as well
-     * as any supported RGB formats. Use {@code null} to reset back to the value configured
-     * in "fancy-value" / "apollo-fancy-value" (or their defaults if not configured).
-     * <p>
-     * This has no effect on pre-1.20.3 clients viewing the player, which only support the
-     * numeric "value".
+     * Forces the objective to be visible or hidden for specified player, overriding
+     * both the config option and the disable condition. This only affects what the
+     * player sees, not how the player is displayed to others. Use {@code null} to
+     * give the control back to configuration.
      *
      * @param   player
-     *          player to change the fancy value of
+     *          Player to set visibility for
+     * @param   enabled
+     *          Forced visibility or {@code null} to reset back to configuration
+     * @see     #getCustomEnabled(TabPlayer)
+     */
+    void setEnabled(@NonNull TabPlayer player, @Nullable Boolean enabled);
+
+    /**
+     * Returns forced visibility assigned using {@link #setEnabled(TabPlayer, Boolean)}.
+     * If no visibility is forced, returns {@code null}.
+     *
+     * @param   player
+     *          Player to get forced visibility of
+     * @return  Forced visibility or {@code null} if not forced
+     * @see     #setEnabled(TabPlayer, Boolean)
+     */
+    @Nullable Boolean getCustomEnabled(@NonNull TabPlayer player);
+
+    /**
+     * Changes score value of specified player to provided value. Supports placeholders,
+     * however, the value must evaluate to a number. Only 1.20.2 and lower clients display
+     * this value, newer clients display the number format instead. Use {@code null} to
+     * reset value back to the configured one.
+     *
+     * @param   player
+     *          Player to change score value of
+     * @param   value
+     *          New score value or {@code null} to reset back to configuration
+     * @see     #getCustomValue(TabPlayer)
+     * @see     #setFancyValue(TabPlayer, String)
+     */
+    void setValue(@NonNull TabPlayer player, @Nullable String value);
+
+    /**
+     * Returns score value assigned using {@link #setValue(TabPlayer, String)}.
+     * If no value is assigned, returns {@code null}.
+     *
+     * @param   player
+     *          Player to get custom score value of
+     * @return  Custom score value assigned using the API
+     * @see     #setValue(TabPlayer, String)
+     */
+    @Nullable String getCustomValue(@NonNull TabPlayer player);
+
+    /**
+     * Changes number format of specified player to provided value, on both the classic scoreboard
+     * BelowName objective (1.20.3+ clients) and the extra nametag line shown to viewers using Lunar
+     * Client (via the Apollo API). Supports placeholders, as well as any supported RGB formats. Only
+     * 1.20.3+ clients display the number format, older clients display the score value instead. If it
+     * evaluates to an empty string, the score is not displayed at all. Use {@code null} to reset value
+     * back to the configured one.
+     *
+     * @param   player
+     *          Player to change number format of
      * @param   fancyValue
-     *          new fancy value to display, or {@code null} to reset
-     * @see     #getFancyValue(TabPlayer)
+     *          New number format or {@code null} to reset back to configuration
+     * @see     #getCustomFancyValue(TabPlayer)
+     * @see     #setValue(TabPlayer, String)
      */
     void setFancyValue(@NonNull TabPlayer player, @Nullable String fancyValue);
 
     /**
-     * Returns fancy value assigned using {@link #setFancyValue(TabPlayer, String)}.
-     * If no custom fancy value is set using the API, returns {@code null}.
+     * Returns number format assigned using {@link #setFancyValue(TabPlayer, String)}.
+     * If no number format is assigned, returns {@code null}.
      *
      * @param   player
-     *          Player to get custom fancy value of
-     * @return  Custom fancy value assigned using the API, or {@code null} if not set
+     *          Player to get custom number format of
+     * @return  Custom number format assigned using the API
      * @see     #setFancyValue(TabPlayer, String)
      */
-    @Nullable
-    String getFancyValue(@NonNull TabPlayer player);
+    @Nullable String getCustomFancyValue(@NonNull TabPlayer player);
 
     /**
-     * Overrides the BelowName objective's title shown to {@code player} on their own scoreboard
-     * (Minecraft appends this after every entry's fancy value/number on their screen). Supports
-     * placeholders as well as any supported RGB formats. Use {@code null} to reset back to the
-     * value configured in "title" (or its default if not configured).
+     * Changes objective title of specified player to provided value. Supports placeholders,
+     * as well as any supported RGB formats. Use {@code null} to reset value back to the
+     * configured one.
      *
      * @param   player
-     *          player to change the objective title of
+     *          Player to change objective title of
      * @param   title
-     *          new title to display, or {@code null} to reset
-     * @see     #getTitle(TabPlayer)
+     *          New objective title or {@code null} to reset back to configuration
+     * @see     #getCustomTitle(TabPlayer)
      */
     void setTitle(@NonNull TabPlayer player, @Nullable String title);
 
     /**
-     * Returns title assigned using {@link #setTitle(TabPlayer, String)}.
-     * If no custom title is set using the API, returns {@code null}.
+     * Returns objective title assigned using {@link #setTitle(TabPlayer, String)}.
+     * If no title is assigned, returns {@code null}.
      *
      * @param   player
-     *          Player to get custom title of
-     * @return  Custom title assigned using the API, or {@code null} if not set
+     *          Player to get custom objective title of
+     * @return  Custom objective title assigned using the API
      * @see     #setTitle(TabPlayer, String)
      */
-    @Nullable
-    String getTitle(@NonNull TabPlayer player);
+    @Nullable String getCustomTitle(@NonNull TabPlayer player);
 }
