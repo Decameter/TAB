@@ -12,6 +12,9 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Class computing and sending nametag overrides for viewers using Lunar Client via the Apollo API.
@@ -23,6 +26,12 @@ public class ApolloNameTagSender {
     /** Instance of the class */
     @Getter
     private static final ApolloNameTagSender instance = new ApolloNameTagSender();
+
+    /**
+     * Lines last sent to a viewer for a target, keyed by viewer UUID then target UUID.
+     * Used to avoid re-sending an override packet when the content did not actually change.
+     */
+    private final Map<UUID, Map<UUID, List<String>>> lastSentLines = new ConcurrentHashMap<>();
 
     private ApolloNameTagSender() {
         ApolloHook.getInstance().onPlayerRegistered(this::onApolloPlayerRegistered);
@@ -40,7 +49,11 @@ public class ApolloNameTagSender {
     public void update(@NonNull TabPlayer viewer, @NonNull TabPlayer target) {
         if (!ApolloHook.getInstance().isInstalled()) return;
         if (!ApolloHook.getInstance().isApolloPlayer(viewer.getUniqueId())) return;
-        ApolloHook.getInstance().overrideNametag(viewer.getUniqueId(), target.getUniqueId(), computeLines(viewer, target));
+        List<String> lines = computeLines(viewer, target);
+        Map<UUID, List<String>> viewerCache = lastSentLines.computeIfAbsent(viewer.getUniqueId(), u -> new ConcurrentHashMap<>());
+        if (lines.equals(viewerCache.get(target.getUniqueId()))) return; // Content did not change, skip sending a packet
+        viewerCache.put(target.getUniqueId(), lines);
+        ApolloHook.getInstance().overrideNametag(viewer.getUniqueId(), target.getUniqueId(), lines);
     }
 
     /**
@@ -55,7 +68,24 @@ public class ApolloNameTagSender {
     public void reset(@NonNull TabPlayer viewer, @NonNull TabPlayer target) {
         if (!ApolloHook.getInstance().isInstalled()) return;
         if (!ApolloHook.getInstance().isApolloPlayer(viewer.getUniqueId())) return;
+        Map<UUID, List<String>> viewerCache = lastSentLines.get(viewer.getUniqueId());
+        if (viewerCache == null || viewerCache.remove(target.getUniqueId()) == null) return; // Nothing was ever overridden, no need to reset
         ApolloHook.getInstance().resetNametag(viewer.getUniqueId(), target.getUniqueId());
+    }
+
+    /**
+     * Clears cached override state for a player who just disconnected, both as a viewer
+     * (their own cache of what was last sent to them) and as a target (removing them from
+     * every other viewer's cache so a future reconnect starts fresh).
+     *
+     * @param   uniqueId
+     *          UUID of the player who disconnected
+     */
+    public void onQuit(@NonNull UUID uniqueId) {
+        lastSentLines.remove(uniqueId);
+        for (Map<UUID, List<String>> viewerCache : lastSentLines.values()) {
+            viewerCache.remove(uniqueId);
+        }
     }
 
     /**
@@ -81,7 +111,7 @@ public class ApolloNameTagSender {
      * @param   viewerId
      *          UUID of the player who just registered with Apollo
      */
-    private void onApolloPlayerRegistered(@NotNull java.util.UUID viewerId) {
+    private void onApolloPlayerRegistered(@NotNull UUID viewerId) {
         TabPlayer viewer = TAB.getInstance().getPlayer(viewerId);
         if (viewer == null) return;
         for (TabPlayer target : TAB.getInstance().getOnlinePlayers()) {

@@ -145,6 +145,7 @@ public class NameTag extends TabFeature implements NameTagManager, JoinListener,
         onlinePlayers.removePlayer(disconnectedPlayer);
         unregisterTeam(disconnectedPlayer);
         disconnectedPlayer.teamData.clearRegisteredTeams();
+        ApolloNameTagSender.getInstance().onQuit(disconnectedPlayer.getUniqueId());
     }
 
     @Override

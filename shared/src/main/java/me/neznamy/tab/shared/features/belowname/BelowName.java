@@ -210,12 +210,14 @@ public class BelowName extends RefreshableFeature implements JoinListener, QuitL
         int value = getValue(refreshed);
         Property fancyValue = refreshed.belowNameData.fancyValue;
         fancyValue.update();
-        refreshed.belowNameData.apolloFancyValue.update();
+        boolean apolloFancyChanged = refreshed.belowNameData.apolloFancyValue.update();
         for (TabPlayer viewer : onlinePlayers.getPlayers()) {
             setScore(viewer, refreshed, value, fancyValue.getFormat(viewer));
         }
         sendProxyMessage(refreshed.getUniqueId(), value, fancyValue.get());
-        ApolloNameTagSender.getInstance().refreshForTarget(refreshed);
+        // Apollo lines are built from apolloFancyValue (not fancyValue), so only re-send them when
+        // that value actually changed, instead of on every refresh cycle, avoiding redundant packets.
+        if (apolloFancyChanged) ApolloNameTagSender.getInstance().refreshForTarget(refreshed);
     }
 
     private void register(@NotNull TabPlayer player) {
