@@ -81,6 +81,13 @@ public abstract class TrackedTabList<P extends TabPlayer> implements TabList {
 
     @Override
     public void updateDisplayName(@NonNull TabPlayer target, @Nullable TabComponent displayName) {
+        // Skip if the client already has this display name. Compared by reference, because components come from a cache
+        // that returns the same instance for the same text. Only when entries are tracked, because then packets adding
+        // an entry pass through onPacketSend, which puts the forced display name into them.
+        if (displayName != null && player.getTabListEntryTracker() != null && containsEntry(target.getTablistId())
+                && forcedDisplayNames.get(target.getTablistId()) == displayName) {
+            return;
+        }
         if (displayName != null) {
             forcedDisplayNames.put(target.getTablistId(), displayName);
         } else {

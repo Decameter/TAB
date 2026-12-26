@@ -176,7 +176,7 @@ public abstract class SafeScoreboard<T extends TabPlayer> implements Scoreboard 
             error("Tried to modify non-existing team %s for player ", name);
             return;
         }
-        team.update(prefix, suffix, visibility, collision, options, color);
+        if (!team.update(prefix, suffix, visibility, collision, options, color)) return; // Client already has this
         if (frozen) return;
         updateTeam(team);
     }
@@ -185,7 +185,7 @@ public abstract class SafeScoreboard<T extends TabPlayer> implements Scoreboard 
     public synchronized void updateTeam(@NonNull String name, @NonNull TabComponent prefix, @NonNull TabComponent suffix, @NonNull EnumChatFormat color) {
         Team team = teams.get(name);
         if (team == null) return;
-        team.update(prefix, suffix, color);
+        if (!team.update(prefix, suffix, color)) return; // Client already has this
         if (frozen) return;
         updateTeam(team);
     }
@@ -194,6 +194,7 @@ public abstract class SafeScoreboard<T extends TabPlayer> implements Scoreboard 
     public synchronized void updateTeam(@NonNull String name, @NonNull CollisionRule collision) {
         Team team = teams.get(name);
         if (team == null) return;
+        if (team.collision == collision) return; // Client already has this
         team.collision = collision;
         if (frozen) return;
         updateTeam(team);
@@ -203,6 +204,7 @@ public abstract class SafeScoreboard<T extends TabPlayer> implements Scoreboard 
     public synchronized void updateTeam(@NonNull String name, @NonNull NameVisibility visibility) {
         Team team = teams.get(name);
         if (team == null) return;
+        if (team.visibility == visibility) return; // Client already has this
         team.visibility = visibility;
         if (frozen) return;
         updateTeam(team);
@@ -570,20 +572,33 @@ public abstract class SafeScoreboard<T extends TabPlayer> implements Scoreboard 
         private int options;
         @NonNull private EnumChatFormat color;
 
-        private void update(@NonNull TabComponent prefix, @NonNull TabComponent suffix, @NonNull NameVisibility visibility,
-                            @NonNull CollisionRule collision, int options, @NonNull EnumChatFormat color) {
-            this.prefix = prefix;
-            this.suffix = suffix;
+        /**
+         * Updates all team properties and returns whether anything changed. Components are compared
+         * by reference, because they come from a cache that returns the same instance for the same
+         * text. After the cache gets cleared, the worst case is one redundant update.
+         *
+         * @return  {@code true} if any property changed, {@code false} if not
+         */
+        private boolean update(@NonNull TabComponent prefix, @NonNull TabComponent suffix, @NonNull NameVisibility visibility,
+                               @NonNull CollisionRule collision, int options, @NonNull EnumChatFormat color) {
+            boolean changed = this.visibility != visibility || this.collision != collision || this.options != options;
             this.visibility = visibility;
             this.collision = collision;
             this.options = options;
-            this.color = color;
+            return update(prefix, suffix, color) || changed;
         }
 
-        private void update(@NonNull TabComponent prefix, @NonNull TabComponent suffix, @NonNull EnumChatFormat color) {
+        /**
+         * Updates prefix, suffix and color and returns whether anything changed.
+         *
+         * @return  {@code true} if any property changed, {@code false} if not
+         */
+        private boolean update(@NonNull TabComponent prefix, @NonNull TabComponent suffix, @NonNull EnumChatFormat color) {
+            if (this.prefix == prefix && this.suffix == suffix && this.color == color) return false;
             this.prefix = prefix;
             this.suffix = suffix;
             this.color = color;
+            return true;
         }
     }
 }
